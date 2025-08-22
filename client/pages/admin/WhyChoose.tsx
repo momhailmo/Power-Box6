@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { logError } from "@/lib/error-utils";
+import { uploadImageToSupabase } from "@/lib/imageUpload";
 
 interface Benefit {
   title: string;
@@ -105,47 +106,48 @@ export default function WhyChoose() {
   ) => {
     const file = event.target.files?.[0];
     if (file) {
+      const originalImage = whyChooseData.benefits[index].image;
+
       try {
-        // Show loading state with temporary URL
-        const originalImage = whyChooseData.benefits[index].image;
+        // Show loading state with temporary preview
         const tempUrl = URL.createObjectURL(file);
         handleBenefitChange(index, "image", tempUrl);
 
-        // Upload to Supabase Storage
-        const fileExt = file.name.split('.').pop();
-        const fileName = `why-choose-${index}-${Date.now()}.${fileExt}`;
-        const filePath = `why-choose/${fileName}`;
+        // Upload using enhanced utility
+        const result = await uploadImageToSupabase(file, 'why-choose', `benefit-${index}-${Date.now()}`);
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('images')
-          .upload(filePath, file, {
-            cacheControl: '3600',
-            upsert: true
-          });
+        if (result.success && result.url) {
+          // Update with actual Supabase URL
+          handleBenefitChange(index, "image", result.url);
 
-        if (uploadError) {
-          console.error('Upload error:', uploadError);
+          // Clean up temporary URL
+          URL.revokeObjectURL(tempUrl);
+
+          // Show success notification
+          const notification = document.createElement('div');
+          notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+          notification.textContent = `Benefit ${index + 1} image uploaded successfully!`;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            if (document.body.contains(notification)) {
+              document.body.removeChild(notification);
+            }
+          }, 3000);
+
+        } else {
           // Revert to original image on error
           handleBenefitChange(index, "image", originalImage);
-          alert('Failed to upload image. Please try again.');
-          return;
+          URL.revokeObjectURL(tempUrl);
+
+          // Show specific error message
+          alert(result.error || 'Failed to upload image');
         }
-
-        // Get public URL
-        const { data: urlData } = supabase.storage
-          .from('images')
-          .getPublicUrl(filePath);
-
-        const publicUrl = urlData.publicUrl;
-        handleBenefitChange(index, "image", publicUrl);
-
-        // Clean up temporary URL
-        URL.revokeObjectURL(tempUrl);
-
-        console.log('Image uploaded successfully:', publicUrl);
       } catch (error) {
+        // Revert to original image on error
+        handleBenefitChange(index, "image", originalImage);
         console.error('Image upload failed:', error);
-        alert('Failed to upload image. Please try again.');
+        alert('Unexpected error during image upload. Please try again.');
       }
     }
   };
