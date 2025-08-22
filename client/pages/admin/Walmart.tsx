@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Star, Save, Link as LinkIcon } from "lucide-react";
+import { supabase } from "@/lib/supabaseClient";
 import { cn } from "@/lib/utils";
 
 interface WalmartFeature {
@@ -114,15 +115,36 @@ export default function Walmart() {
     try {
       console.log("Saving walmart data:", walmartData);
 
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Save to Supabase trust_section table
+      const { data, error } = await supabase.from("trust_section").upsert({
+        id: 1,
+        content: walmartData,
+        updated_at: new Date().toISOString(),
+      });
 
-      localStorage.setItem("walmart_section", JSON.stringify(walmartData));
+      if (error) {
+        if (error.code === "42P01") {
+          alert(
+            "Database tables not set up yet. Please run the setup script first.",
+          );
+          return;
+        }
+        throw error;
+      }
 
-      alert("Walmart section saved successfully!");
+      // Show success notification
+      const notification = document.createElement("div");
+      notification.className =
+        "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+      notification.textContent = "Trust section saved and synced!";
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 3000);
     } catch (error) {
       console.error("Error saving walmart data:", error);
-      alert("Error saving Walmart section. Please try again.");
+      alert("Error saving Trust section. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -130,15 +152,27 @@ export default function Walmart() {
 
   // Load data on component mount
   useEffect(() => {
-    const savedData = localStorage.getItem("walmart_section");
-    if (savedData) {
+    const loadData = async () => {
       try {
-        const parsed = JSON.parse(savedData);
-        setWalmartData(parsed);
+        const { data, error } = await supabase
+          .from("trust_section")
+          .select("*")
+          .single();
+
+        if (error && error.code !== "PGRST116") {
+          console.error("Error loading data:", error);
+          return;
+        }
+
+        if (data && data.content) {
+          setWalmartData(data.content);
+        }
       } catch (error) {
-        console.error("Error loading saved data:", error);
+        console.error("Error loading data:", error);
       }
-    }
+    };
+
+    loadData();
   }, []);
 
   return (

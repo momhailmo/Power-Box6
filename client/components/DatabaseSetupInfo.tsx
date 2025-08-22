@@ -63,15 +63,21 @@ export function DatabaseSetupInfo() {
                   </li>
                   <li>
                     <code className="bg-gray-100 px-1 rounded">
-                      walmart_section
+                      trust_section
                     </code>{" "}
-                    - For walmart section
+                    - For trust indicators
                   </li>
                   <li>
                     <code className="bg-gray-100 px-1 rounded">
-                      product_preview
+                      product_popup
                     </code>{" "}
-                    - For product preview section
+                    - For product modal content
+                  </li>
+                  <li>
+                    <code className="bg-gray-100 px-1 rounded">
+                      exit_intent_popup
+                    </code>{" "}
+                    - For exit intent popup content
                   </li>
                   <li>
                     <code className="bg-gray-100 px-1 rounded">

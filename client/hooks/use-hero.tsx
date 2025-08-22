@@ -86,16 +86,60 @@ export function HeroProvider({ children }: { children: ReactNode }) {
   };
 
   const updateHeroData = (newData: Partial<HeroData>) => {
-    setHeroData((prev) => ({ ...prev, ...newData }));
+    const updatedData = { ...heroData, ...newData };
+    setHeroData(updatedData);
+
+    // Trigger additional update to ensure UI refreshes
+    setTimeout(() => {
+      setHeroData((prev) => ({ ...prev, ...newData }));
+    }, 100);
+
+    return updatedData;
   };
 
   // Real-time sync for updates from admin panel
   useRealTimeSync("hero_section", (payload) => {
     if (payload.new && payload.new.content) {
       console.log("Real-time hero update received:", payload.new.content);
-      setHeroData({ ...defaultHeroData, ...payload.new.content });
+      const newData = { ...defaultHeroData, ...payload.new.content };
+      setHeroData(newData);
+
+      // Show notification that data was updated (only on frontend, not admin)
+      if (!window.location.pathname.startsWith("/admin")) {
+        const notification = document.createElement("div");
+        notification.className =
+          "fixed top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+        notification.textContent = "🔄 Content updated!";
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+          if (document.body.contains(notification)) {
+            document.body.removeChild(notification);
+          }
+        }, 2000);
+      }
+
+      // Force re-render by updating state
+      setIsLoading(false);
     }
   });
+
+  // Listen for direct table updates
+  useEffect(() => {
+    const handleDirectUpdate = (event: CustomEvent) => {
+      if (event.detail.new && event.detail.new.content) {
+        const newData = { ...defaultHeroData, ...event.detail.new.content };
+        setHeroData(newData);
+      }
+    };
+
+    window.addEventListener("hero_section-update" as any, handleDirectUpdate);
+    return () =>
+      window.removeEventListener(
+        "hero_section-update" as any,
+        handleDirectUpdate,
+      );
+  }, []);
 
   useEffect(() => {
     loadHeroData();

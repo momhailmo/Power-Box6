@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { logError } from "@/lib/error-utils";
+import { uploadImageToSupabase } from "@/lib/imageUpload";
 
 interface Benefit {
   title: string;
@@ -99,15 +100,59 @@ export default function WhyChoose() {
     }));
   };
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     index: number,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
     if (file) {
-      // In a real implementation, you would upload to a storage service
-      const imageUrl = URL.createObjectURL(file);
-      handleBenefitChange(index, "image", imageUrl);
+      const originalImage = whyChooseData.benefits[index].image;
+
+      try {
+        // Show loading state with temporary preview
+        const tempUrl = URL.createObjectURL(file);
+        handleBenefitChange(index, "image", tempUrl);
+
+        // Upload using enhanced utility
+        const result = await uploadImageToSupabase(
+          file,
+          "why-choose",
+          `benefit-${index}-${Date.now()}`,
+        );
+
+        if (result.success && result.url) {
+          // Update with actual Supabase URL
+          handleBenefitChange(index, "image", result.url);
+
+          // Clean up temporary URL
+          URL.revokeObjectURL(tempUrl);
+
+          // Show success notification
+          const notification = document.createElement("div");
+          notification.className =
+            "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+          notification.textContent = `Benefit ${index + 1} image uploaded successfully!`;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            if (document.body.contains(notification)) {
+              document.body.removeChild(notification);
+            }
+          }, 3000);
+        } else {
+          // Revert to original image on error
+          handleBenefitChange(index, "image", originalImage);
+          URL.revokeObjectURL(tempUrl);
+
+          // Show specific error message
+          alert(result.error || "Failed to upload image");
+        }
+      } catch (error) {
+        // Revert to original image on error
+        handleBenefitChange(index, "image", originalImage);
+        console.error("Image upload failed:", error);
+        alert("Unexpected error during image upload. Please try again.");
+      }
     }
   };
 
@@ -123,10 +168,25 @@ export default function WhyChoose() {
       });
 
       if (error) {
+        if (error.code === "42P01") {
+          alert(
+            "Database tables not set up yet. Please run the setup script first.",
+          );
+          return;
+        }
         throw error;
       }
 
-      alert("Why Choose section saved successfully!");
+      // Show success notification
+      const notification = document.createElement("div");
+      notification.className =
+        "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+      notification.textContent = "Why Choose section saved and synced!";
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 3000);
     } catch (error) {
       console.error("Error saving why choose data:", error);
       alert("Error saving Why Choose section. Please try again.");

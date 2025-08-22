@@ -33,6 +33,13 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
         .select("id")
         .limit(1);
 
+      if (error) {
+        console.warn("Database connection issue:", error);
+        setIsConnected(false);
+        setSyncStatus("error");
+        return;
+      }
+
       setIsConnected(true);
       setLastSync(new Date());
       setSyncStatus("success");
@@ -90,8 +97,12 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
             table: table,
           },
           (payload) => {
-            console.log(`Real-time update detected for ${table}:`, payload);
+            console.log(`🔄 Real-time update detected for ${table}:`, payload);
             setLastSync(new Date());
+
+            // Force refresh data sync status
+            setSyncStatus("success");
+            setTimeout(() => setSyncStatus("idle"), 2000);
 
             // Dispatch custom event for components to listen to
             window.dispatchEvent(
@@ -99,6 +110,28 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
                 detail: { table, payload },
               }),
             );
+
+            // Dispatch specific table update event
+            window.dispatchEvent(
+              new CustomEvent(`${table}-update`, {
+                detail: payload,
+              }),
+            );
+
+            // Force page refresh for critical updates if not on admin
+            if (
+              !window.location.pathname.startsWith("/admin") &&
+              payload.eventType === "UPDATE"
+            ) {
+              console.log(`🔄 Force refreshing ${table} data for frontend`);
+
+              // Dispatch a global refresh event
+              window.dispatchEvent(
+                new CustomEvent("force-data-refresh", {
+                  detail: { table, payload },
+                }),
+              );
+            }
           },
         )
         .subscribe();
