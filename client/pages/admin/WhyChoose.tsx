@@ -114,7 +114,11 @@ export default function WhyChoose() {
         handleBenefitChange(index, "image", tempUrl);
 
         // Upload using enhanced utility
-        const result = await uploadImageToSupabase(file, 'why-choose', `benefit-${index}-${Date.now()}`);
+        const result = await uploadImageToSupabase(
+          file,
+          "why-choose",
+          `benefit-${index}-${Date.now()}`,
+        );
 
         if (result.success && result.url) {
           // Update with actual Supabase URL
@@ -124,8 +128,9 @@ export default function WhyChoose() {
           URL.revokeObjectURL(tempUrl);
 
           // Show success notification
-          const notification = document.createElement('div');
-          notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+          const notification = document.createElement("div");
+          notification.className =
+            "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
           notification.textContent = `Benefit ${index + 1} image uploaded successfully!`;
           document.body.appendChild(notification);
 
@@ -134,20 +139,19 @@ export default function WhyChoose() {
               document.body.removeChild(notification);
             }
           }, 3000);
-
         } else {
           // Revert to original image on error
           handleBenefitChange(index, "image", originalImage);
           URL.revokeObjectURL(tempUrl);
 
           // Show specific error message
-          alert(result.error || 'Failed to upload image');
+          alert(result.error || "Failed to upload image");
         }
       } catch (error) {
         // Revert to original image on error
         handleBenefitChange(index, "image", originalImage);
-        console.error('Image upload failed:', error);
-        alert('Unexpected error during image upload. Please try again.');
+        console.error("Image upload failed:", error);
+        alert("Unexpected error during image upload. Please try again.");
       }
     }
   };
@@ -164,17 +168,20 @@ export default function WhyChoose() {
       });
 
       if (error) {
-        if (error.code === '42P01') {
-          alert('Database tables not set up yet. Please run the setup script first.');
+        if (error.code === "42P01") {
+          alert(
+            "Database tables not set up yet. Please run the setup script first.",
+          );
           return;
         }
         throw error;
       }
 
       // Show success notification
-      const notification = document.createElement('div');
-      notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
-      notification.textContent = 'Why Choose section saved and synced!';
+      const notification = document.createElement("div");
+      notification.className =
+        "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+      notification.textContent = "Why Choose section saved and synced!";
       document.body.appendChild(notification);
 
       setTimeout(() => {

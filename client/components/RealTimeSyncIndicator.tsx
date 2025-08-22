@@ -1,12 +1,6 @@
 import { useDataSync } from "@/hooks/use-data-sync";
 import { Badge } from "@/components/ui/badge";
-import { 
-  CheckCircle, 
-  WifiOff, 
-  Loader2, 
-  AlertCircle, 
-  Wifi 
-} from "lucide-react";
+import { CheckCircle, WifiOff, Loader2, AlertCircle, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface RealTimeSyncIndicatorProps {
@@ -14,9 +8,9 @@ interface RealTimeSyncIndicatorProps {
   showLabel?: boolean;
 }
 
-export function RealTimeSyncIndicator({ 
-  className, 
-  showLabel = true 
+export function RealTimeSyncIndicator({
+  className,
+  showLabel = true,
 }: RealTimeSyncIndicatorProps) {
   const { isConnected, syncStatus, lastSync } = useDataSync();
 
@@ -70,7 +64,7 @@ export function RealTimeSyncIndicator({
     const now = new Date();
     const diffMs = now.getTime() - lastSync.getTime();
     const diffSeconds = Math.floor(diffMs / 1000);
-    
+
     if (diffSeconds < 60) {
       return `${diffSeconds}s ago`;
     } else if (diffSeconds < 3600) {
@@ -87,11 +81,9 @@ export function RealTimeSyncIndicator({
         <IconComponent className={cn("w-3 h-3", statusConfig.className)} />
         {showLabel && statusConfig.label}
       </Badge>
-      
+
       {lastSync && syncStatus === "idle" && (
-        <span className="text-xs text-gray-500">
-          {formatLastSync()}
-        </span>
+        <span className="text-xs text-gray-500">{formatLastSync()}</span>
       )}
     </div>
   );

@@ -91,7 +91,7 @@ export function HeroProvider({ children }: { children: ReactNode }) {
 
     // Trigger additional update to ensure UI refreshes
     setTimeout(() => {
-      setHeroData(prev => ({ ...prev, ...newData }));
+      setHeroData((prev) => ({ ...prev, ...newData }));
     }, 100);
 
     return updatedData;
@@ -105,10 +105,11 @@ export function HeroProvider({ children }: { children: ReactNode }) {
       setHeroData(newData);
 
       // Show notification that data was updated (only on frontend, not admin)
-      if (!window.location.pathname.startsWith('/admin')) {
-        const notification = document.createElement('div');
-        notification.className = 'fixed top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
-        notification.textContent = '🔄 Content updated!';
+      if (!window.location.pathname.startsWith("/admin")) {
+        const notification = document.createElement("div");
+        notification.className =
+          "fixed top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+        notification.textContent = "🔄 Content updated!";
         document.body.appendChild(notification);
 
         setTimeout(() => {
@@ -132,8 +133,12 @@ export function HeroProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    window.addEventListener('hero_section-update' as any, handleDirectUpdate);
-    return () => window.removeEventListener('hero_section-update' as any, handleDirectUpdate);
+    window.addEventListener("hero_section-update" as any, handleDirectUpdate);
+    return () =>
+      window.removeEventListener(
+        "hero_section-update" as any,
+        handleDirectUpdate,
+      );
   }, []);
 
   useEffect(() => {

@@ -123,17 +123,20 @@ export default function Walmart() {
       });
 
       if (error) {
-        if (error.code === '42P01') {
-          alert('Database tables not set up yet. Please run the setup script first.');
+        if (error.code === "42P01") {
+          alert(
+            "Database tables not set up yet. Please run the setup script first.",
+          );
           return;
         }
         throw error;
       }
 
       // Show success notification
-      const notification = document.createElement('div');
-      notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
-      notification.textContent = 'Trust section saved and synced!';
+      const notification = document.createElement("div");
+      notification.className =
+        "fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50";
+      notification.textContent = "Trust section saved and synced!";
       document.body.appendChild(notification);
 
       setTimeout(() => {

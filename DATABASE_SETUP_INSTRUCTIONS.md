@@ -48,6 +48,7 @@ The setup creates these tables with real-time capabilities:
 ## Troubleshooting
 
 If you see "Database tables not set up yet" errors:
+
 1. Ensure you've run the SQL setup script
 2. Check your Supabase project permissions
 3. Verify the environment variables are correct

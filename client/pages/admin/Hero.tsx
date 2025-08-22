@@ -19,7 +19,12 @@ import { cn } from "@/lib/utils";
 import { useHero } from "@/hooks/use-hero";
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToSupabase } from "@/lib/imageUpload";
-import { showUploadSuccess, showUploadError, showSaveSuccess, showSaveError } from "@/lib/notifications";
+import {
+  showUploadSuccess,
+  showUploadError,
+  showSaveSuccess,
+  showSaveError,
+} from "@/lib/notifications";
 
 export default function Hero() {
   const { heroData, updateHeroData, isLoading } = useHero();
@@ -113,7 +118,9 @@ export default function Hero() {
     setLocalHeroData((prev) => ({ ...prev, main_image: value }));
   };
 
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (file) {
       const originalImage = localHeroData.main_image;
@@ -124,7 +131,7 @@ export default function Hero() {
         setLocalHeroData((prev) => ({ ...prev, main_image: tempUrl }));
 
         // Upload using enhanced utility
-        const result = await uploadImageToSupabase(file, 'hero');
+        const result = await uploadImageToSupabase(file, "hero");
 
         if (result.success && result.url) {
           // Update with actual Supabase URL
@@ -134,21 +141,26 @@ export default function Hero() {
           URL.revokeObjectURL(tempUrl);
 
           // Show success notification
-          showUploadSuccess('Hero image');
-
+          showUploadSuccess("Hero image");
         } else {
           // Revert to original image on error
           setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
           URL.revokeObjectURL(tempUrl);
 
           // Show specific error message
-          showUploadError(result.error || 'Failed to upload image', 'Hero image');
+          showUploadError(
+            result.error || "Failed to upload image",
+            "Hero image",
+          );
         }
       } catch (error) {
         // Revert to original image on error
         setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
-        console.error('Image upload failed:', error);
-        showUploadError('Unexpected error during image upload. Please try again.', 'Hero image');
+        console.error("Image upload failed:", error);
+        showUploadError(
+          "Unexpected error during image upload. Please try again.",
+          "Hero image",
+        );
       }
     }
   };
@@ -170,24 +182,30 @@ export default function Hero() {
 
       if (error) {
         // Handle specific error cases
-        if (error.code === '42P01') {
-        showSaveError('Database tables not set up yet. Please run the setup script first.', 'Hero section');
-        return;
-      }
-      throw error;
+        if (error.code === "42P01") {
+          showSaveError(
+            "Database tables not set up yet. Please run the setup script first.",
+            "Hero section",
+          );
+          return;
+        }
+        throw error;
       }
 
       // Update the global state immediately for better UX
       updateHeroData(localHeroData);
 
       // Show success notification
-      showSaveSuccess('Hero section');
+      showSaveSuccess("Hero section");
 
-      console.log('Hero data saved successfully:', data);
+      console.log("Hero data saved successfully:", data);
     } catch (error) {
       console.error("Error saving hero data:", error);
-      const errorMessage = error instanceof Error ? error.message : 'Please check your database connection';
-      showSaveError(errorMessage, 'Hero section');
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Please check your database connection";
+      showSaveError(errorMessage, "Hero section");
     } finally {
       setIsSaving(false);
     }

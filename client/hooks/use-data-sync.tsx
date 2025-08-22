@@ -119,14 +119,17 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
             );
 
             // Force page refresh for critical updates if not on admin
-            if (!window.location.pathname.startsWith('/admin') && payload.eventType === 'UPDATE') {
+            if (
+              !window.location.pathname.startsWith("/admin") &&
+              payload.eventType === "UPDATE"
+            ) {
               console.log(`🔄 Force refreshing ${table} data for frontend`);
 
               // Dispatch a global refresh event
               window.dispatchEvent(
-                new CustomEvent('force-data-refresh', {
-                  detail: { table, payload }
-                })
+                new CustomEvent("force-data-refresh", {
+                  detail: { table, payload },
+                }),
               );
             }
           },
