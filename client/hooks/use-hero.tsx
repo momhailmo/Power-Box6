@@ -89,7 +89,11 @@ export function HeroProvider({ children }: { children: ReactNode }) {
     const updatedData = { ...heroData, ...newData };
     setHeroData(updatedData);
 
-    // Immediate UI update for better UX
+    // Trigger additional update to ensure UI refreshes
+    setTimeout(() => {
+      setHeroData(prev => ({ ...prev, ...newData }));
+    }, 100);
+
     return updatedData;
   };
 
@@ -100,10 +104,22 @@ export function HeroProvider({ children }: { children: ReactNode }) {
       const newData = { ...defaultHeroData, ...payload.new.content };
       setHeroData(newData);
 
-      // Show notification that data was updated
-      if (window.location.pathname !== '/admin/hero') {
-        console.log('Hero section updated via real-time sync');
+      // Show notification that data was updated (only on frontend, not admin)
+      if (!window.location.pathname.startsWith('/admin')) {
+        const notification = document.createElement('div');
+        notification.className = 'fixed top-4 left-4 bg-blue-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+        notification.textContent = '🔄 Content updated!';
+        document.body.appendChild(notification);
+
+        setTimeout(() => {
+          if (document.body.contains(notification)) {
+            document.body.removeChild(notification);
+          }
+        }, 2000);
       }
+
+      // Force re-render by updating state
+      setIsLoading(false);
     }
   });
 

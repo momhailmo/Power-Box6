@@ -97,7 +97,7 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
             table: table,
           },
           (payload) => {
-            console.log(`Real-time update detected for ${table}:`, payload);
+            console.log(`🔄 Real-time update detected for ${table}:`, payload);
             setLastSync(new Date());
 
             // Force refresh data sync status
@@ -117,6 +117,18 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
                 detail: payload,
               }),
             );
+
+            // Force page refresh for critical updates if not on admin
+            if (!window.location.pathname.startsWith('/admin') && payload.eventType === 'UPDATE') {
+              console.log(`🔄 Force refreshing ${table} data for frontend`);
+
+              // Dispatch a global refresh event
+              window.dispatchEvent(
+                new CustomEvent('force-data-refresh', {
+                  detail: { table, payload }
+                })
+              );
+            }
           },
         )
         .subscribe();
