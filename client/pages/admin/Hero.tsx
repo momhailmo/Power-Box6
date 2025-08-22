@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useHero } from "@/hooks/use-hero";
 import { supabase } from "@/lib/supabaseClient";
+import { uploadImageToSupabase } from "@/lib/imageUpload";
 
 export default function Hero() {
   const { heroData, updateHeroData, isLoading } = useHero();
@@ -114,47 +115,48 @@ export default function Hero() {
   const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      const originalImage = localHeroData.main_image;
+
       try {
-        // Show loading state
-        const originalImage = localHeroData.main_image;
+        // Show loading state with temporary preview
         const tempUrl = URL.createObjectURL(file);
         setLocalHeroData((prev) => ({ ...prev, main_image: tempUrl }));
 
-        // Upload to Supabase Storage
-        const fileExt = file.name.split('.').pop();
-        const fileName = `hero-image-${Date.now()}.${fileExt}`;
-        const filePath = `hero/${fileName}`;
+        // Upload using enhanced utility
+        const result = await uploadImageToSupabase(file, 'hero');
 
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('images')
-          .upload(filePath, file, {
-            cacheControl: '3600',
-            upsert: true
-          });
+        if (result.success && result.url) {
+          // Update with actual Supabase URL
+          setLocalHeroData((prev) => ({ ...prev, main_image: result.url! }));
 
-        if (uploadError) {
-          console.error('Upload error:', uploadError);
+          // Clean up temporary URL
+          URL.revokeObjectURL(tempUrl);
+
+          // Show success notification
+          const notification = document.createElement('div');
+          notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+          notification.textContent = 'Image uploaded successfully!';
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            if (document.body.contains(notification)) {
+              document.body.removeChild(notification);
+            }
+          }, 3000);
+
+        } else {
           // Revert to original image on error
           setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
-          alert('Failed to upload image. Please try again.');
-          return;
+          URL.revokeObjectURL(tempUrl);
+
+          // Show specific error message
+          alert(result.error || 'Failed to upload image');
         }
-
-        // Get public URL
-        const { data: urlData } = supabase.storage
-          .from('images')
-          .getPublicUrl(filePath);
-
-        const publicUrl = urlData.publicUrl;
-        setLocalHeroData((prev) => ({ ...prev, main_image: publicUrl }));
-
-        // Clean up temporary URL
-        URL.revokeObjectURL(tempUrl);
-
-        console.log('Image uploaded successfully:', publicUrl);
       } catch (error) {
+        // Revert to original image on error
+        setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
         console.error('Image upload failed:', error);
-        alert('Failed to upload image. Please try again.');
+        alert('Unexpected error during image upload. Please try again.');
       }
     }
   };
