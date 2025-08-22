@@ -99,15 +99,54 @@ export default function WhyChoose() {
     }));
   };
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     index: number,
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = event.target.files?.[0];
     if (file) {
-      // In a real implementation, you would upload to a storage service
-      const imageUrl = URL.createObjectURL(file);
-      handleBenefitChange(index, "image", imageUrl);
+      try {
+        // Show loading state with temporary URL
+        const originalImage = whyChooseData.benefits[index].image;
+        const tempUrl = URL.createObjectURL(file);
+        handleBenefitChange(index, "image", tempUrl);
+
+        // Upload to Supabase Storage
+        const fileExt = file.name.split('.').pop();
+        const fileName = `why-choose-${index}-${Date.now()}.${fileExt}`;
+        const filePath = `why-choose/${fileName}`;
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('images')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: true
+          });
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          // Revert to original image on error
+          handleBenefitChange(index, "image", originalImage);
+          alert('Failed to upload image. Please try again.');
+          return;
+        }
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from('images')
+          .getPublicUrl(filePath);
+
+        const publicUrl = urlData.publicUrl;
+        handleBenefitChange(index, "image", publicUrl);
+
+        // Clean up temporary URL
+        URL.revokeObjectURL(tempUrl);
+
+        console.log('Image uploaded successfully:', publicUrl);
+      } catch (error) {
+        console.error('Image upload failed:', error);
+        alert('Failed to upload image. Please try again.');
+      }
     }
   };
 
@@ -123,10 +162,22 @@ export default function WhyChoose() {
       });
 
       if (error) {
+        if (error.code === '42P01') {
+          alert('Database tables not set up yet. Please run the setup script first.');
+          return;
+        }
         throw error;
       }
 
-      alert("Why Choose section saved successfully!");
+      // Show success notification
+      const notification = document.createElement('div');
+      notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+      notification.textContent = 'Why Choose section saved and synced!';
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 3000);
     } catch (error) {
       console.error("Error saving why choose data:", error);
       alert("Error saving Why Choose section. Please try again.");
