@@ -136,16 +136,31 @@ export default function Hero() {
         .select();
 
       if (error) {
+        // Handle specific error cases
+        if (error.code === '42P01') {
+          alert('Database tables not set up yet. Please run the setup script first.');
+          return;
+        }
         throw error;
       }
 
-      // Update the global state
+      // Update the global state immediately for better UX
       updateHeroData(localHeroData);
 
-      alert("Hero section saved successfully!");
+      // Show success notification
+      const notification = document.createElement('div');
+      notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
+      notification.textContent = 'Hero section saved and synced!';
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 3000);
+
+      console.log('Hero data saved successfully:', data);
     } catch (error) {
       console.error("Error saving hero data:", error);
-      alert("Error saving hero section. Please try again.");
+      alert("Error saving hero section. Please check your database connection.");
     } finally {
       setIsSaving(false);
     }
