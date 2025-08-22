@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useHero } from "@/hooks/use-hero";
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToSupabase } from "@/lib/imageUpload";
+import { showUploadSuccess, showUploadError, showSaveSuccess, showSaveError } from "@/lib/notifications";
 
 export default function Hero() {
   const { heroData, updateHeroData, isLoading } = useHero();
@@ -133,16 +134,7 @@ export default function Hero() {
           URL.revokeObjectURL(tempUrl);
 
           // Show success notification
-          const notification = document.createElement('div');
-          notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
-          notification.textContent = 'Image uploaded successfully!';
-          document.body.appendChild(notification);
-
-          setTimeout(() => {
-            if (document.body.contains(notification)) {
-              document.body.removeChild(notification);
-            }
-          }, 3000);
+          showUploadSuccess('Hero image');
 
         } else {
           // Revert to original image on error
@@ -150,13 +142,13 @@ export default function Hero() {
           URL.revokeObjectURL(tempUrl);
 
           // Show specific error message
-          alert(result.error || 'Failed to upload image');
+          showUploadError(result.error || 'Failed to upload image', 'Hero image');
         }
       } catch (error) {
         // Revert to original image on error
         setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
         console.error('Image upload failed:', error);
-        alert('Unexpected error during image upload. Please try again.');
+        showUploadError('Unexpected error during image upload. Please try again.', 'Hero image');
       }
     }
   };
@@ -179,29 +171,23 @@ export default function Hero() {
       if (error) {
         // Handle specific error cases
         if (error.code === '42P01') {
-          alert('Database tables not set up yet. Please run the setup script first.');
-          return;
-        }
-        throw error;
+        showSaveError('Database tables not set up yet. Please run the setup script first.', 'Hero section');
+        return;
+      }
+      throw error;
       }
 
       // Update the global state immediately for better UX
       updateHeroData(localHeroData);
 
       // Show success notification
-      const notification = document.createElement('div');
-      notification.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-md shadow-lg z-50';
-      notification.textContent = 'Hero section saved and synced!';
-      document.body.appendChild(notification);
-
-      setTimeout(() => {
-        document.body.removeChild(notification);
-      }, 3000);
+      showSaveSuccess('Hero section');
 
       console.log('Hero data saved successfully:', data);
     } catch (error) {
       console.error("Error saving hero data:", error);
-      alert("Error saving hero section. Please check your database connection.");
+      const errorMessage = error instanceof Error ? error.message : 'Please check your database connection';
+      showSaveError(errorMessage, 'Hero section');
     } finally {
       setIsSaving(false);
     }
