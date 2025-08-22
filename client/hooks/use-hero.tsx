@@ -86,16 +86,39 @@ export function HeroProvider({ children }: { children: ReactNode }) {
   };
 
   const updateHeroData = (newData: Partial<HeroData>) => {
-    setHeroData((prev) => ({ ...prev, ...newData }));
+    const updatedData = { ...heroData, ...newData };
+    setHeroData(updatedData);
+
+    // Immediate UI update for better UX
+    return updatedData;
   };
 
   // Real-time sync for updates from admin panel
   useRealTimeSync("hero_section", (payload) => {
     if (payload.new && payload.new.content) {
       console.log("Real-time hero update received:", payload.new.content);
-      setHeroData({ ...defaultHeroData, ...payload.new.content });
+      const newData = { ...defaultHeroData, ...payload.new.content };
+      setHeroData(newData);
+
+      // Show notification that data was updated
+      if (window.location.pathname !== '/admin/hero') {
+        console.log('Hero section updated via real-time sync');
+      }
     }
   });
+
+  // Listen for direct table updates
+  useEffect(() => {
+    const handleDirectUpdate = (event: CustomEvent) => {
+      if (event.detail.new && event.detail.new.content) {
+        const newData = { ...defaultHeroData, ...event.detail.new.content };
+        setHeroData(newData);
+      }
+    };
+
+    window.addEventListener('hero_section-update' as any, handleDirectUpdate);
+    return () => window.removeEventListener('hero_section-update' as any, handleDirectUpdate);
+  }, []);
 
   useEffect(() => {
     loadHeroData();
