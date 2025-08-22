@@ -1,4 +1,5 @@
 import { DatabaseSetupInfo } from "@/components/DatabaseSetupInfo";
+import { AdminSystemTest } from "@/components/AdminSystemTest";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -111,6 +112,9 @@ export default function Dashboard() {
 
       {/* Database Setup Info */}
       <DatabaseSetupInfo />
+
+      {/* System Test Suite */}
+      <AdminSystemTest />
 
       {/* Enhanced Quick Stats */}
       <div className="grid md:grid-cols-4 gap-6">
