@@ -132,7 +132,7 @@ export default function InsideBox() {
   const loadData = async () => {
     try {
       const { data, error } = await supabase
-        .from("product_preview")
+        .from("product_gallery")
         .select("*")
         .single();
 
@@ -154,7 +154,7 @@ export default function InsideBox() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const { data, error } = await supabase.from("product_preview").upsert({
+      const { data, error } = await supabase.from("product_gallery").upsert({
         id: 1,
         content: productData,
         updated_at: new Date().toISOString(),
