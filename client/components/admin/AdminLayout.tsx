@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { NavLink, Outlet } from "react-router-dom";
 import { AdminGuard } from "./AdminGuard";
 import { useSupabaseAdminAuth } from "@/hooks/use-supabase-admin-auth";
+import { RealTimeSyncIndicator } from "@/components/RealTimeSyncIndicator";
 import {
   LayoutDashboard,
   Megaphone,
@@ -124,6 +125,9 @@ export function AdminLayout() {
               </div>
             </div>
             <div className="flex items-center gap-3">
+              {/* Real-time sync indicator */}
+              <RealTimeSyncIndicator className="hidden sm:flex" />
+
               {/* User Info */}
               <div className="hidden md:flex items-center gap-2 text-xs text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg">
                 <Shield className="w-3 h-3 text-green-600" />
@@ -220,6 +224,12 @@ export function AdminLayout() {
                   <p className="text-xs text-gray-600 truncate px-2">
                     {user?.email}
                   </p>
+
+                  {/* Sync status in sidebar for mobile */}
+                  <div className="sm:hidden flex justify-center pt-2">
+                    <RealTimeSyncIndicator className="scale-90" />
+                  </div>
+
                   <p>Snack Box CMS</p>
                   <p className="mt-1">v1.0.0</p>
                 </div>
