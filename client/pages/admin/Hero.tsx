@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Save,
   Upload,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useHero } from "@/hooks/use-hero";
@@ -110,13 +111,51 @@ export default function Hero() {
     setLocalHeroData((prev) => ({ ...prev, main_image: value }));
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // In a real implementation, you would upload to a storage service
-      // For now, we'll create a temporary URL
-      const imageUrl = URL.createObjectURL(file);
-      setLocalHeroData((prev) => ({ ...prev, main_image: imageUrl }));
+      try {
+        // Show loading state
+        const originalImage = localHeroData.main_image;
+        const tempUrl = URL.createObjectURL(file);
+        setLocalHeroData((prev) => ({ ...prev, main_image: tempUrl }));
+
+        // Upload to Supabase Storage
+        const fileExt = file.name.split('.').pop();
+        const fileName = `hero-image-${Date.now()}.${fileExt}`;
+        const filePath = `hero/${fileName}`;
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('images')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: true
+          });
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          // Revert to original image on error
+          setLocalHeroData((prev) => ({ ...prev, main_image: originalImage }));
+          alert('Failed to upload image. Please try again.');
+          return;
+        }
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from('images')
+          .getPublicUrl(filePath);
+
+        const publicUrl = urlData.publicUrl;
+        setLocalHeroData((prev) => ({ ...prev, main_image: publicUrl }));
+
+        // Clean up temporary URL
+        URL.revokeObjectURL(tempUrl);
+
+        console.log('Image uploaded successfully:', publicUrl);
+      } catch (error) {
+        console.error('Image upload failed:', error);
+        alert('Failed to upload image. Please try again.');
+      }
     }
   };
 
