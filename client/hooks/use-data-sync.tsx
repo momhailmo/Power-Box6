@@ -33,6 +33,13 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
         .select("id")
         .limit(1);
 
+      if (error) {
+        console.warn("Database connection issue:", error);
+        setIsConnected(false);
+        setSyncStatus("error");
+        return;
+      }
+
       setIsConnected(true);
       setLastSync(new Date());
       setSyncStatus("success");
@@ -93,10 +100,21 @@ export function DataSyncProvider({ children }: { children: ReactNode }) {
             console.log(`Real-time update detected for ${table}:`, payload);
             setLastSync(new Date());
 
+            // Force refresh data sync status
+            setSyncStatus("success");
+            setTimeout(() => setSyncStatus("idle"), 2000);
+
             // Dispatch custom event for components to listen to
             window.dispatchEvent(
               new CustomEvent("data-sync-update", {
                 detail: { table, payload },
+              }),
+            );
+
+            // Dispatch specific table update event
+            window.dispatchEvent(
+              new CustomEvent(`${table}-update`, {
+                detail: payload,
               }),
             );
           },
